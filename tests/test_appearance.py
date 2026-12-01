@@ -37,7 +37,7 @@ class AppearanceTests(unittest.TestCase):
             window = DuplicateWindow(appearance=theme)
             self.addCleanup(window.close)
             window.show()
-            menu = window.menuBar().actions()[0].menu()
+            menu = window.appearance_menu
             actions = {action.text(): action for action in menu.actions()}
 
             self.assertTrue(actions["System"].isChecked())
