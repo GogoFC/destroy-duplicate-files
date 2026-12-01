@@ -1,1 +1,3 @@
 debian/local.destroyduplicatefiles.DestroyDuplicateFiles.desktop usr/share/applications/
+assets/icons/48x48/destroy-duplicate-files.png usr/share/icons/hicolor/48x48/apps/
+assets/icons/512x512/destroy-duplicate-files.png usr/share/icons/hicolor/512x512/apps/

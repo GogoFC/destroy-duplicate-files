@@ -20,10 +20,10 @@ Replaces: duplicate-finder (= 0.1.0-1)
 Depends:
  ${misc:Depends},
  ${python3:Depends},
+ hicolor-icon-theme,
  python3-blake3 (>= 1.0),
  python3-pyside6.qtwidgets (>= 6.8),
 Recommends:
- adwaita-icon-theme,
  qt6-wayland,
 Description: find and review duplicate files and folders
  Compare files within one folder or across two folders. The desktop app

@@ -3,6 +3,6 @@ Type=Application
 Name=Destroy Duplicate Files
 Comment=Review duplicate files and folders
 Exec=destroy-duplicate-files
-Icon=system-search-symbolic
+Icon=destroy-duplicate-files
 Terminal=false
 Categories=Utility;FileTools;
