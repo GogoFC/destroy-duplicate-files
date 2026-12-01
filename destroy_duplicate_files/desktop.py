@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .appearance import Appearance
 from .deletion import (
     Batch, DeletionError, DeletionPlan, estimate_group_savings, estimate_reclaimable_bytes,
     plan_deletion, preserves_copies, run_deletion,
@@ -774,9 +775,14 @@ class FileComparisonView(QTableView):
 
 
 class DuplicateWindow(QMainWindow):
-    def __init__(self, initial_path: Path | None = None, initial_right: Path | None = None):
+    def __init__(
+        self, initial_path: Path | None = None, initial_right: Path | None = None,
+        *, appearance: Appearance | None = None,
+    ):
         super().__init__()
         self.setWindowTitle("Destroy Duplicate Files")
+        if appearance is not None:
+            appearance.add_menu(self.menuBar())
         self.resize(1080, 700)
         self.worker: ScanThread | DeletionThread | None = None
         self.last_scan: ScanResult | None = None
@@ -796,6 +802,7 @@ class DuplicateWindow(QMainWindow):
         self.compare.setChecked(initial_right is not None)
         self.hidden = QCheckBox("Include hidden files and folders")
         self.start = QPushButton("Scan")
+        self.start.setProperty("actionTone", "primary")
         self.clear_scan = QPushButton("Clear scan")
         self.clear_scan.setToolTip("Clear results, folder paths and subfolder selections.")
         self.cancel = QPushButton("Cancel")
@@ -970,6 +977,7 @@ class DuplicateWindow(QMainWindow):
         self.clear_selection = QPushButton("Clear selection")
         self.clear_selection.clicked.connect(self._clear_selection)
         self.delete_selected = QPushButton("Delete selected…")
+        self.delete_selected.setProperty("actionTone", "delete")
         self.delete_selected.clicked.connect(self._delete_selected)
         self.open_file = QPushButton("Open file")
         self.open_file.setEnabled(False)
@@ -1058,6 +1066,7 @@ class DuplicateWindow(QMainWindow):
         self.review.clicked.connect(self._review_selected_folder)
         self.folders.selectionModel().currentColumnChanged.connect(self._update_folder_actions)
         self.delete_folder = QPushButton("Delete selected folder…")
+        self.delete_folder.setProperty("actionTone", "delete")
         self.delete_folder.setEnabled(False)
         self.delete_folder.clicked.connect(self._delete_folder)
         actions = QHBoxLayout()
@@ -1534,6 +1543,7 @@ class DuplicateWindow(QMainWindow):
         buttons.rejected.connect(dialog.reject)
         label = "Permanently delete folder" if folder is not None else f"Permanently delete {len(verified):,} files"
         confirm = buttons.addButton(label, QDialogButtonBox.ButtonRole.DestructiveRole)
+        confirm.setProperty("actionTone", "delete")
         confirm.setEnabled(ready)
         confirm.clicked.connect(dialog.accept)
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setDefault(True)
@@ -1717,7 +1727,7 @@ def main(argv: list[str] | None = None) -> int:
         if path:
             icon.addFile(path)
     app.setWindowIcon(QIcon.fromTheme("destroy-duplicate-files", icon))
-    window = DuplicateWindow(args.folder, args.right)
+    window = DuplicateWindow(args.folder, args.right, appearance=Appearance(app))
     window.show()
     return app.exec()
 
