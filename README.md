@@ -18,14 +18,14 @@ Use the downloaded filename. APT installs Python, BLAKE3 and PySide6 as needed f
 
 To upgrade, close the app and run the same install command with the newer file. APT replaces the earlier `duplicate-finder` package if it is installed. To uninstall, run `sudo apt remove destroy-duplicate-files`. Use `dpkg-deb -c FILE.deb` to see what the package contains or `dpkg -L destroy-duplicate-files` to list installed files.
 
-## Windows preview
+## Install on Windows x64
 
-Download either executable from the [Windows x64 preview](https://github.com/GogoFC/destroy-duplicate-files/releases/tag/windows-preview-2).
+Download either executable from [Versions and downloads](https://github.com/GogoFC/destroy-duplicate-files/releases/latest#versions).
 
 - **DestroyDuplicateFiles-Standalone-x64.exe** opens the app directly.
 - **DestroyDuplicateFilesSetup-x64.exe** installs the app for your Windows account and adds **Destroy Duplicate Files** to the Start menu and Installed Apps.
 
-The preview scans local NTFS drives and supports verified permanent deletion. It skips reparse points, such as junctions, and keeps files with alternate NTFS data streams. Network shares and case-sensitive Windows folders are outside the preview's scope. The deletion journal is in `%LOCALAPPDATA%\Destroy Duplicate Files\deletions.jsonl`.
+The Windows app scans local NTFS drives and supports verified permanent deletion. It skips reparse points, such as junctions, and keeps files with alternate NTFS data streams. The deletion journal is in `%LOCALAPPDATA%\Destroy Duplicate Files\deletions.jsonl`.
 
 ## Run from the checkout
 

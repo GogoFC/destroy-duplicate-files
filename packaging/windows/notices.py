@@ -1,5 +1,6 @@
 """Collect notices for the Windows setup and standalone downloads."""
 
+import os
 import sys
 from importlib.metadata import distribution
 from pathlib import Path
@@ -24,6 +25,7 @@ for path in blake3.files:
 qt_version = qVersion()
 qt_series = qt_version.rsplit(".", 1)[0]
 pyside_version = distribution("PySide6-Essentials").version
+source_revision = os.environ.get("GITHUB_SHA", "windows-port")
 (notices / "THIRD-PARTY-NOTICES.txt").write_text(
     f"""Destroy Duplicate Files uses Qt {qt_version}, PySide6 and Shiboken {pyside_version}
 under the GNU Lesser General Public License, version 3. See the licenses folder.
@@ -40,7 +42,7 @@ Qt for Python: https://code.qt.io/cgit/pyside/pyside-setup.git/tree/?h=v{pyside_
 
 BLAKE3 Python bindings {blake3.version}: https://github.com/oconnor663/blake3-py
 Python: https://www.python.org/downloads/source/
-Application: https://github.com/GogoFC/destroy-duplicate-files/releases/tag/windows-preview-2
+Application: https://github.com/GogoFC/destroy-duplicate-files/tree/{source_revision}
 """,
     encoding="utf-8",
 )
