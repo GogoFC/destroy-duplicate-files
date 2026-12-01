@@ -14,7 +14,10 @@ from time import monotonic
 
 from .directories import DirectoryCoverage, DuplicateDirectory, find_duplicate_directories, independent_folder_pairs
 from .hashing import HasherFactory, digest_stream, hasher_for, sample_digest
-from .linux_fs import identity, mount_id, open_descriptor, open_directory, open_root
+from .filesystem import (
+    directory_entries, identity, mount_id, open_directory, open_entry, open_root, open_stream, read_link,
+    stat_entry, stat_handle, stat_stream,
+)
 
 
 class ScanError(ValueError):
@@ -247,8 +250,7 @@ def _error_message(exc: OSError | ScanError) -> str:
 
 
 def _select_root(stack: ExitStack, path: str | Path, side: str, recursive: bool) -> _Root:
-    parts = Path(path).expanduser().absolute().parts
-    absolute = Path("/", *parts[1:])
+    absolute = _absolute_path(path)
     try:
         fd = stack.enter_context(open_root(absolute))
     except OSError as exc:
@@ -259,7 +261,7 @@ def _select_root(stack: ExitStack, path: str | Path, side: str, recursive: bool)
 def _check_root(root: _Root) -> None:
     try:
         with open_root(root.path) as fd:
-            if identity(os.fstat(fd)) == identity(os.fstat(root.fd)):
+            if identity(stat_handle(fd)) == identity(stat_handle(root.fd)) and mount_id(fd) == mount_id(root.fd):
                 return
     except OSError as exc:
         raise ScanError(f"Scan folder became unavailable: {str(root.path)!r}") from exc
@@ -270,9 +272,13 @@ def _overlap(first: _Root, second: _Root) -> ScanError:
     return ScanError(f"Scan folders overlap: {str(first.path)!r} and {str(second.path)!r}")
 
 
-def normalized_path(path: str | Path) -> Path:
+def _absolute_path(path: str | Path) -> Path:
     absolute = Path(path).expanduser().absolute()
-    return Path(os.path.normpath(Path("/", *absolute.parts[1:])))
+    return Path(absolute.anchor, *absolute.parts[1:]) if os.name == "nt" else Path("/", *absolute.parts[1:])
+
+
+def normalized_path(path: str | Path) -> Path:
+    return Path(os.path.normpath(_absolute_path(path)))
 
 
 def _enumerate(
@@ -288,7 +294,7 @@ def _enumerate(
     directory_versions: dict[Path, tuple[_FileState, int]] | None = None,
     links: dict[Path, str] | None = None,
 ) -> Iterator[_Candidate]:
-    pending = [((), identity(os.fstat(root.fd)))]
+    pending = [((), identity(stat_handle(root.fd)))]
     while pending:
         check_cancelled()
         parts, directory_id = pending.pop()
@@ -305,55 +311,55 @@ def _enumerate(
             continue
         try:
             with open_directory(root.fd, parts) as directory_fd:
-                before = os.fstat(directory_fd)
+                before = stat_handle(directory_fd)
                 parent_mount = mount_id(directory_fd)
                 if identity(before) != directory_id:
                     raise ScanError("Directory changed during enumeration")
                 visited[directory_id] = root, path
-                with open_descriptor(
-                    ".", os.O_RDONLY | os.O_DIRECTORY, dir_fd=directory_fd
-                ) as read_fd:
-                    with os.scandir(read_fd) as entries:
-                        for entry in entries:
-                            check_cancelled()
-                            if ((not include_hidden and entry.name.startswith("."))
-                                    or (excluded and path / entry.name in excluded)):
+                with directory_entries(directory_fd) as entries:
+                    for entry in entries:
+                        check_cancelled()
+                        if ((not include_hidden and entry.name.startswith("."))
+                                or (excluded and path / entry.name in excluded)):
+                            directory.complete = False
+                            continue
+                        entry_parts = (*parts, entry.name)
+                        try:
+                            info = entry.stat(follow_symlinks=False)
+                        except OSError as exc:
+                            directory.complete = False
+                            errors.append(ScanIssue(
+                                path / entry.name, "enumeration", _error_message(exc)
+                            ))
+                            continue
+                        if not include_hidden and getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_HIDDEN:
+                            directory.complete = False
+                            continue
+                        if stat.S_ISREG(info.st_mode):
+                            directory.file_count += 1
+                            directory.logical_bytes += info.st_size
+                            if info.st_dev != before.st_dev:
                                 directory.complete = False
-                                continue
-                            entry_parts = (*parts, entry.name)
-                            try:
-                                info = entry.stat(follow_symlinks=False)
-                            except OSError as exc:
-                                directory.complete = False
-                                errors.append(ScanIssue(
-                                    path / entry.name, "enumeration", _error_message(exc)
-                                ))
-                                continue
-                            if stat.S_ISREG(info.st_mode):
-                                directory.file_count += 1
-                                directory.logical_bytes += info.st_size
-                                if info.st_dev != before.st_dev:
-                                    directory.complete = False
-                                yield _Candidate(
-                                    root, entry_parts, directory_id, parent_mount, _FileState.from_stat(info),
-                                    info.st_blocks * 512,
-                                )
-                            elif root.recursive and stat.S_ISDIR(info.st_mode):
-                                if info.st_dev != before.st_dev:
-                                    coverage[path / entry.name] = DirectoryCoverage(complete=False, side=root.side)
-                                pending.append((entry_parts, identity(info)))
-                            else:
-                                directory.complete = False
-                                if links is not None:
-                                    name = path / entry.name
-                                    if stat.S_ISLNK(info.st_mode):
-                                        try:
-                                            links[name] = os.readlink(entry.name, dir_fd=directory_fd)
-                                        except OSError as exc:
-                                            errors.append(ScanIssue(name, "enumeration", _error_message(exc)))
-                                    else:
-                                        errors.append(ScanIssue(name, "enumeration", "Unsupported entry type"))
-                after = os.fstat(directory_fd)
+                            yield _Candidate(
+                                root, entry_parts, directory_id, parent_mount, _FileState.from_stat(info),
+                                info.st_blocks * 512,
+                            )
+                        elif root.recursive and stat.S_ISDIR(info.st_mode):
+                            if info.st_dev != before.st_dev:
+                                coverage[path / entry.name] = DirectoryCoverage(complete=False, side=root.side)
+                            pending.append((entry_parts, identity(info)))
+                        else:
+                            directory.complete = False
+                            if links is not None:
+                                name = path / entry.name
+                                if stat.S_ISLNK(info.st_mode):
+                                    try:
+                                        links[name] = read_link(directory_fd, entry.name)
+                                    except OSError as exc:
+                                        errors.append(ScanIssue(name, "enumeration", _error_message(exc)))
+                                else:
+                                    errors.append(ScanIssue(name, "enumeration", "Unsupported entry type"))
+                after = stat_handle(directory_fd)
                 if (before.st_mtime_ns, before.st_ctime_ns) != (after.st_mtime_ns, after.st_ctime_ns):
                     raise ScanError("Directory changed during enumeration")
                 if directory_versions is not None:
@@ -376,13 +382,13 @@ def _hash_candidate(
     name = candidate.parts[-1]
     try:
         with open_directory(candidate.root.fd, parent) as directory_fd:
-            if identity(os.fstat(directory_fd)) != candidate.parent_id or mount_id(directory_fd) != candidate.parent_mount:
+            if identity(stat_handle(directory_fd)) != candidate.parent_id or mount_id(directory_fd) != candidate.parent_mount:
                 raise ScanError("Containing directory changed during the scan")
             # Pin the object and check its type before opening it for reading.
-            with open_descriptor(name, os.O_PATH | os.O_NOFOLLOW, dir_fd=directory_fd) as path_fd:
-                _check_file(candidate, os.fstat(path_fd))
-                with open(f"/proc/self/fd/{path_fd}", "rb", buffering=0) as stream:
-                    _check_file(candidate, os.fstat(stream.fileno()))
+            with open_entry(directory_fd, name, read=True) as path_fd:
+                _check_file(candidate, stat_handle(path_fd))
+                with open_stream(path_fd) as stream:
+                    _check_file(candidate, stat_stream(stream))
                     if sample:
                         digest = sample_digest(stream, candidate.state.size, new_hasher)
                     elif on_chunk is None:
@@ -390,11 +396,11 @@ def _hash_candidate(
                     else:
                         digest = digest_stream(stream, candidate.state.size, new_hasher, check_cancelled,
                                                lambda size: on_chunk(candidate, size))
-                    _check_file(candidate, os.fstat(stream.fileno()))
+                    _check_file(candidate, stat_stream(stream))
         with open_directory(candidate.root.fd, parent) as directory_fd:
-            if identity(os.fstat(directory_fd)) != candidate.parent_id or mount_id(directory_fd) != candidate.parent_mount:
+            if identity(stat_handle(directory_fd)) != candidate.parent_id or mount_id(directory_fd) != candidate.parent_mount:
                 raise ScanError("Containing directory changed during the scan")
-            _check_file(candidate, os.stat(name, dir_fd=directory_fd, follow_symlinks=False))
+            _check_file(candidate, stat_entry(directory_fd, name))
     except (OSError, ScanError) as exc:
         return ScanIssue(candidate.path, "hashing", _error_message(exc))
     return digest
@@ -490,12 +496,12 @@ def scan(
         roots = [first]
         if right is not None:
             second = _select_root(stack, right, "right", recursive_right)
-            if first.path == second.path or identity(os.fstat(first.fd)) == identity(os.fstat(second.fd)):
+            if first.path == second.path or identity(stat_handle(first.fd)) == identity(stat_handle(second.fd)):
                 raise _overlap(first, second)
             roots.append(second)
 
         scan_roots = tuple(
-            ScanRoot(root.path, root.recursive, identity(os.fstat(root.fd)), mount_id(root.fd))
+            ScanRoot(root.path, root.recursive, identity(stat_handle(root.fd)), mount_id(root.fd))
             for root in roots
         )
         exclusions = {root.side: right_excluded if root.side == "right" else excluded for root in roots}
@@ -734,12 +740,12 @@ def compare_folders(
                 check_cancelled()
                 try:
                     with open_directory(root.fd, path.relative_to(root.path).parts) as fd:
-                        if (_FileState.from_stat(os.fstat(fd)), mount_id(fd)) != original:
+                        if (_FileState.from_stat(stat_handle(fd)), mount_id(fd)) != original:
                             raise ScanError("Directory changed during comparison")
                         for file in files_by_parent.get(path, ()):
                             check_cancelled()
                             try:
-                                _check_file(file, os.stat(file.parts[-1], dir_fd=fd, follow_symlinks=False))
+                                _check_file(file, stat_entry(fd, file.parts[-1]))
                             except (OSError, ScanError) as exc:
                                 errors.append(ScanIssue(file.path, "verification", _error_message(exc)))
                 except (OSError, ScanError) as exc:

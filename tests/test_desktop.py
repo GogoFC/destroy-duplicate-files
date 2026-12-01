@@ -773,6 +773,7 @@ class DesktopTests(unittest.TestCase):
             self.assertNotEqual(w.location_filter.findText(str(self.root / "A")), -1)
 
     def _wait_for_items(self, picker, name):
+        name = str(Path(name))
         deadline = monotonic() + 2
         while monotonic() < deadline:
             items = picker.folders.findItems(name, Qt.MatchFlag.MatchExactly)
@@ -846,7 +847,7 @@ class DesktopTests(unittest.TestCase):
         with patch("destroy_duplicate_files.folder_picker.QFileDialog.getExistingDirectory",
                    return_value=str(self.root / "Work/browser")):
             picker._choose_exclusion()
-        item, = picker.folders.findItems("Work/browser", Qt.MatchFlag.MatchExactly)
+        item, = picker.folders.findItems(str(Path("Work/browser")), Qt.MatchFlag.MatchExactly)
         self.assertEqual(item.checkState(), Qt.CheckState.Unchecked)
         picker.dialog.accept()
         self.scan()

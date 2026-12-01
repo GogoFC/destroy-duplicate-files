@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import errno
-import fcntl
 import json
 import os
 import stat
@@ -18,7 +17,10 @@ from uuid import uuid4
 
 from .directories import directory_digest, file_record
 from .hashing import HasherFactory, digest_stream, hasher_for
-from .linux_fs import identity, mount_id, open_descriptor, open_root
+from .filesystem import (
+    check_delete, directory_entries, exclusive_lock, identity, mount_id, open_entry, open_root, open_stream,
+    remove_entry, stat_handle, stream_handle,
+)
 from .scanner import DuplicateFile, DuplicateGroup, ScanCancelled, ScanResult, ScanRoot
 
 
@@ -159,7 +161,7 @@ def _verify_roots(roots: tuple[ScanRoot, ...], removed: set[Path]) -> None:
             continue
         try:
             with open_root(root.path) as fd:
-                if identity(os.fstat(fd)) == root.directory_id and mount_id(fd) == root.mount:
+                if identity(stat_handle(fd)) == root.directory_id and mount_id(fd) == root.mount:
                     continue
         except OSError as exc:
             raise FilesystemChanged(f"Scan folder is unavailable: {str(root.path)!r}") from exc
@@ -169,12 +171,12 @@ def _verify_roots(roots: tuple[ScanRoot, ...], removed: set[Path]) -> None:
 def _check_parent(fd: int, file: DuplicateFile) -> None:
     if mount_id(fd) != file.parent_mount:
         raise FilesystemChanged(f"Filesystem mount changed: {str(file.path.parent)!r}")
-    if identity(os.fstat(fd)) != file.parent_id:
+    if identity(stat_handle(fd)) != file.parent_id:
         raise DeletionError(f"Containing folder changed: {str(file.path.parent)!r}")
 
 
-def _check_file(fd: int, file: DuplicateFile, size: int) -> os.stat_result:
-    info = os.fstat(fd)
+def _check_file(fd: int, file: DuplicateFile, size: int) -> None:
+    info = stat_handle(fd)
     if (
         not stat.S_ISREG(info.st_mode) or identity(info) != file.file_id or info.st_size != size
         or info.st_mtime_ns != file.modified_ns or info.st_ctime_ns != file.changed_ns
@@ -183,13 +185,16 @@ def _check_file(fd: int, file: DuplicateFile, size: int) -> os.stat_result:
         raise DeletionError(f"File changed since the scan: {str(file.path)!r}")
     if mount_id(fd) != file.parent_mount:
         raise FilesystemChanged(f"File mount changed or is mounted separately: {str(file.path)!r}")
-    return info
 
 
-def _open_file(stack: ExitStack, file: DuplicateFile, size: int) -> tuple[int, int]:
+def _open_file(
+    stack: ExitStack, file: DuplicateFile, size: int, *, verify: bool = False, delete: bool = False,
+) -> tuple[int, int]:
     parent_fd = stack.enter_context(open_root(file.path.parent))
     _check_parent(parent_fd, file)
-    file_fd = stack.enter_context(open_descriptor(file.path.name, os.O_PATH | os.O_NOFOLLOW, dir_fd=parent_fd))
+    file_fd = stack.enter_context(open_entry(
+        parent_fd, file.path.name, read=verify, delete=delete, protect=verify,
+    ))
     _check_file(file_fd, file, size)
     return parent_fd, file_fd
 
@@ -198,22 +203,13 @@ def _verify_hash(
     fd: int, file: DuplicateFile, entry: DeletionEntry, new_hasher: HasherFactory,
     check_cancelled: Callable[[], None],
 ) -> None:
-    with open(f"/proc/self/fd/{fd}", "rb", buffering=0) as stream:
-        _check_file(stream.fileno(), file, entry.size)
+    with open_stream(fd) as stream:
+        readable = stream_handle(stream)
+        _check_file(readable, file, entry.size)
         digest = digest_stream(stream, entry.size, new_hasher, check_cancelled)
-        _check_file(stream.fileno(), file, entry.size)
+        _check_file(readable, file, entry.size)
     if digest != entry.digest:
         raise DeletionError(f"Content no longer matches the scan: {str(file.path)!r}")
-
-
-def _check_permission(parent_fd: int, owner: int) -> None:
-    if os.fstatvfs(parent_fd).f_flag & os.ST_RDONLY:
-        raise PermissionError("The containing filesystem is read-only.")
-    parent = os.fstat(parent_fd)
-    if not os.access(".", os.W_OK | os.X_OK, dir_fd=parent_fd, effective_ids=True):
-        raise PermissionError("Write and search permission on the containing folder is required.")
-    if parent.st_mode & stat.S_ISVTX and os.geteuid() not in (0, parent.st_uid, owner):
-        raise PermissionError("The containing folder's sticky bit protects this entry.")
 
 
 def _check_paths(entry: DeletionEntry) -> None:
@@ -234,28 +230,27 @@ def _folder_inventory(
         check_cancelled()
         path = pending.pop()
         with open_root(path.parent) as parent, open_root(path) as fd:
-            info = os.fstat(fd)
+            info = stat_handle(fd)
             parent_mount = mount_id(parent)
             mount = mount_id(fd)
             if (mount != parent_mount and (removing or path != folder)) or identity(info) in seen:
                 raise FilesystemChanged(f"Mounted folder or alias in deletion tree: {str(path)!r}")
             seen.add(identity(info))
             if removing:
-                _check_permission(parent, info.st_uid)
-            folders.append(FolderEntry(path, identity(info), identity(os.fstat(parent)), mount))
-            with open_descriptor(".", os.O_RDONLY | os.O_DIRECTORY, dir_fd=fd) as read_fd:
-                with os.scandir(read_fd) as children:
-                    for child in children:
-                        check_cancelled()
-                        name = path / child.name
-                        child_info = child.stat(follow_symlinks=False)
-                        if stat.S_ISDIR(child_info.st_mode):
-                            pending.append(name)
-                        elif stat.S_ISREG(child_info.st_mode) and name in expected:
-                            entry = expected.pop(name)
-                            records[path].append(file_record(child.name, entry.digest, entry.size))
-                        else:
-                            raise DeletionError(f"Unexpected entry in folder: {str(name)!r}. Scan again.")
+                check_delete(parent, fd)
+            folders.append(FolderEntry(path, identity(info), identity(stat_handle(parent)), mount))
+            with directory_entries(fd) as children:
+                for child in children:
+                    check_cancelled()
+                    name = path / child.name
+                    child_info = child.stat(follow_symlinks=False)
+                    if stat.S_ISDIR(child_info.st_mode):
+                        pending.append(name)
+                    elif stat.S_ISREG(child_info.st_mode) and name in expected:
+                        entry = expected.pop(name)
+                        records[path].append(file_record(child.name, entry.digest, entry.size))
+                    else:
+                        raise DeletionError(f"Unexpected entry in folder: {str(name)!r}. Scan again.")
     if expected:
         raise DeletionError(f"A file disappeared from {str(folder)!r}. Scan again.")
     ordered = tuple(sorted(folders, key=lambda entry: (-len(entry.path.parts), entry.path)))
@@ -272,23 +267,26 @@ def _folder_inventory(
 
 def _remove_folder(entry: FolderEntry) -> None:
     with open_root(entry.path.parent) as parent:
-        if identity(os.fstat(parent)) != entry.parent_id or mount_id(parent) != entry.mount:
+        if identity(stat_handle(parent)) != entry.parent_id or mount_id(parent) != entry.mount:
             raise FilesystemChanged(f"Containing folder changed: {str(entry.path.parent)!r}")
-        with open_descriptor(entry.path.name, os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent) as fd:
-            info = os.fstat(fd)
+        with open_entry(parent, entry.path.name, delete=True, protect=True, directory=True) as fd:
+            info = stat_handle(fd)
             if identity(info) != entry.file_id or mount_id(fd) != entry.mount:
                 raise FilesystemChanged(f"Folder changed: {str(entry.path)!r}")
-            _check_permission(parent, info.st_uid)
-            os.rmdir(entry.path.name, dir_fd=parent)
+            check_delete(parent, fd)
+            remove_entry(parent, entry.path.name, fd, directory=True)
 
 
 @contextmanager
 def _journal() -> Iterator[TextIO]:
-    state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    directory = state_home / "duplicate-finder"
+    state_home = os.environ.get("XDG_STATE_HOME")
+    if os.name == "nt":
+        state_home = state_home or os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+        directory = Path(state_home) / "Destroy Duplicate Files"
+    else:
+        directory = Path(state_home or Path.home() / ".local/state") / "duplicate-finder"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (directory / "deletion.lock").open("a", encoding="utf-8") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with exclusive_lock(directory / "deletion.lock"):
         with (directory / "deletions.jsonl").open("a", encoding="utf-8") as journal:
             yield journal
 
@@ -375,11 +373,11 @@ def run_deletion(
                     check_cancelled()
                     _verify_roots(plan.roots, removed)
                     with ExitStack() as stack:
-                        parent, target = _open_file(stack, entry.file, entry.size)
-                        _, keeper = _open_file(stack, entry.keeper, entry.size)
-                        if identity(os.fstat(target)) == identity(os.fstat(keeper)):
+                        parent, target = _open_file(stack, entry.file, entry.size, verify=True, delete=True)
+                        _, keeper = _open_file(stack, entry.keeper, entry.size, verify=True)
+                        if identity(stat_handle(target)) == identity(stat_handle(keeper)):
                             raise DeletionError("The preserved path is a hardlink to this file.")
-                        _check_permission(parent, os.fstat(target).st_uid)
+                        check_delete(parent, target)
                         _verify_hash(target, entry.file, entry, new_hasher, check_cancelled)
                         _verify_hash(keeper, entry.keeper, entry, new_hasher, check_cancelled)
                         if journal is not None:
@@ -392,22 +390,17 @@ def run_deletion(
                         _check_paths(entry)
                         if journal is not None:
                             try:
-                                os.unlink(path.name, dir_fd=parent)
+                                info = remove_entry(parent, path.name, target)
                                 status = "deleted"
                             except OSError as exc:
                                 status, detail = _failed_unlink(exc), str(exc)
                                 if status == "uncertain":
                                     stop = detail
                             else:
-                                try:
-                                    info = os.fstat(target)
-                                except OSError:
-                                    pass
-                                else:
-                                    if info.st_nlink == 0:
-                                        estimated_freed = info.st_blocks * 512
-                                    if info.st_nlink == entry.file.link_count - 1:
-                                        link_updates[entry.file.file_id] = info.st_ctime_ns, info.st_nlink
+                                if info is not None and info.st_nlink == 0:
+                                    estimated_freed = info.st_blocks * 512
+                                if info is not None and info.st_nlink == entry.file.link_count - 1:
+                                    link_updates[entry.file.file_id] = info.st_ctime_ns, info.st_nlink
                 except ScanCancelled:
                     status, detail = "cancelled", "Cancelled before removing this file."
                 except FilesystemChanged as exc:

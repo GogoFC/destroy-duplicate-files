@@ -99,8 +99,11 @@ class FolderPairModel(ResultModel):
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         if index.isValid() and role == Qt.ItemDataRole.DisplayRole:
             first, second = self.rows[index.row()]
-            shared = Path(os.path.commonpath((first, second)))
             folder = self.rows[index.row()][index.column()]
+            try:
+                shared = Path(os.path.commonpath((first, second)))
+            except ValueError:  # Folder pairs can be on different Windows drives.
+                return f"{_display(folder.name)}\n{_display(folder)}"
             return f"{_display(folder.relative_to(shared))}\n{_display(folder)}"
         return super().data(index, role)
 
@@ -1703,7 +1706,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", type=Path, nargs="?", help="first folder to prefill")
     parser.add_argument("right", type=Path, nargs="?", help="second folder to prefill for comparison")
     args = parser.parse_args(argv)
-    if not any(os.environ.get(name) for name in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM")):
+    if os.name != "nt" and not any(os.environ.get(name) for name in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM")):
         print("A desktop session is required. Use destroy-duplicate-files-scan FOLDER.", file=sys.stderr)
         return 2
     app = QApplication(sys.argv[:1])

@@ -112,7 +112,7 @@ class FolderPicker(QWidget):
         screen = self.window().screen().availableGeometry()
         self.dialog.setFixedSize(min(840, screen.width() * 9 // 10), min(680, screen.height() * 4 // 5))
         self.dialog.open()
-        if self.model.rootPath() != str(root):
+        if Path(self.model.rootPath()) != root:
             self.folders.clear()
             self.model.setRootPath(str(root))
         self._render()
@@ -130,7 +130,7 @@ class FolderPicker(QWidget):
         if root is None:
             return
         paths = {path for path in self.manual | self.excluded if path != root and path.is_relative_to(root)}
-        if self.model.rootPath() == str(root):
+        if Path(self.model.rootPath()) == root:
             index = self.model.index(str(root))
             if index.isValid():
                 paths.update(Path(self.model.filePath(self.model.index(row, 0, index)))

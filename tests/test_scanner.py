@@ -10,6 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from destroy_duplicate_files.filesystem import stat_stream
 from destroy_duplicate_files.hashing import digest_stream
 from destroy_duplicate_files.scanner import ScanCancelled, ScanError, ScanFilters, compare_folders, scan
 
@@ -278,7 +279,8 @@ class ScannerTests(unittest.TestCase):
             self.write_file(folder, ".hidden/zero", b"")
             self.write_file(folder, "nested/file", b"same")
             (folder / "empty").mkdir()
-            (folder / "link").symlink_to("missing-target")
+            if os.name != "nt":
+                (folder / "link").symlink_to("missing-target")
         result = compare_folders(self.left, self.right)
         self.assertTrue(result.identical)
         self.assertEqual(result.file_counts, (2, 2))
@@ -287,20 +289,24 @@ class ScannerTests(unittest.TestCase):
         self.write_file(self.right, "nested/file", b"diff")
         self.write_file(self.right, "added", b"same")
         (self.right / "empty").rmdir()
-        (self.right / "link").unlink()
-        (self.right / "link").symlink_to("other-target")
+        if os.name != "nt":
+            (self.right / "link").unlink()
+            (self.right / "link").symlink_to("other-target")
         result = compare_folders(self.left, self.right)
         self.assertFalse(result.identical)
         self.assertFalse(result.errors)
         self.assertEqual(result.file_counts, (2, 3))
         self.assertEqual((result.shared_file_paths, result.matching_files), (2, 1))
-        self.assertEqual(dict(result.differences), {
+        differences = {
             Path("added"): "Only in second folder",
             Path("empty"): "Only in first folder",
-            Path("link"): "Different symlink targets",
             Path("nested/file"): "Different file contents",
-        })
+        }
+        if os.name != "nt":
+            differences[Path("link")] = "Different symlink targets"
+        self.assertEqual(dict(result.differences), differences)
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "Requires POSIX named pipes")
     def test_exact_folder_check_reports_unsupported_entries_and_can_be_cancelled(self):
         for folder in (self.left, self.right):
             os.mkfifo(folder / "pipe")
@@ -315,6 +321,7 @@ class ScannerTests(unittest.TestCase):
         with self.assertRaises(ScanCancelled):
             scan(self.root, algorithm="sha256", cancelled=lambda: True)
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "Requires POSIX named pipes and symlinks")
     def test_symlinks_and_special_files_are_skipped(self):
         target = self.write_file(self.right, "actual", b"same")
         (self.left / "file-link").symlink_to(target)
@@ -330,7 +337,8 @@ class ScannerTests(unittest.TestCase):
     def test_overlapping_roots_are_rejected(self):
         nested = self.left / "nested"
         nested.mkdir()
-        for other in (self.left, nested, nested / "..", "/" + str(nested)):
+        paths = (self.left, nested) if os.name == "nt" else (self.left, nested, nested / "..", "/" + str(nested))
+        for other in paths:
             with self.subTest(other=other), self.assertRaisesRegex(ScanError, "overlap"):
                 scan(self.left, other, algorithm="sha256")
 
@@ -370,7 +378,7 @@ class ScannerTests(unittest.TestCase):
 
         def modify_after_read(stream, size, new_hasher, check_cancelled):
             digest = digest_stream(stream, size, new_hasher, check_cancelled)
-            if os.fstat(stream.fileno()).st_ino == first_inode:
+            if stat_stream(stream).st_ino == first_inode:
                 first.write_bytes(b"changed length")
             return digest
 
@@ -381,7 +389,7 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual((error.path, error.stage), (first, "hashing"))
         self.assertIn("changed", error.message)
 
-    @unittest.skipIf(os.geteuid() == 0, "Root can traverse inaccessible folders")
+    @unittest.skipIf(getattr(os, "geteuid", lambda: 0)() == 0, "Requires unprivileged POSIX permissions")
     def test_permission_errors_keep_other_results(self):
         self.write_file(self.left, "visible", b"duplicate")
         self.write_file(self.right, "visible", b"duplicate")

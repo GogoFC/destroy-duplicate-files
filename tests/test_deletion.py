@@ -58,7 +58,8 @@ class DeletionTests(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertEqual(preserved.read_bytes(), b"identical content")
         self.assertTrue(unmatched.exists())
-        journal = (self.state / "duplicate-finder/deletions.jsonl").read_text().splitlines()
+        directory = "Destroy Duplicate Files" if os.name == "nt" else "duplicate-finder"
+        journal = (self.state / directory / "deletions.jsonl").read_text().splitlines()
         self.assertEqual([json.loads(line)["status"] for line in journal], ["pending", "deleted"])
 
     def test_changed_preserved_file_after_review_leaves_target_in_place(self):
@@ -71,6 +72,7 @@ class DeletionTests(unittest.TestCase):
         self.assertEqual(actual.outcomes[0].status, "skipped")
         self.assertTrue(target.exists())
 
+    @unittest.skipIf(os.name == "nt", "Windows symlinks require special privileges")
     def test_replaced_target_symlink_is_skipped(self):
         target = self.file("copies/duplicate")
         preserved = self.file("originals/original")
@@ -94,18 +96,22 @@ class DeletionTests(unittest.TestCase):
         os.link(preserved, preserved.with_name("hardlink"))
         second = self.file("Original/nested/file", b"second content")
         (preserved.parent / "empty").mkdir()
-        allocated = (target.stat().st_blocks + nested.stat().st_blocks) * 512
-        plan = plan_deletion(scan(self.root), set(), folder=target.parent)
+        result = scan(self.root)
+        allocated = sum(file.allocated_bytes for group in result.groups for file in group.files
+                        if file.path in (target, nested))
+        plan = plan_deletion(result, set(), folder=target.parent)
         review = run_deletion(plan)
         self.assertEqual({entry.path for entry in review.folders}, {target.parent, empty, nested.parent})
         self.assertTrue(all(item.status == "verified" for item in review.outcomes))
         actual = run_deletion(plan, approved=review)
         self.assertTrue(all(item.status == "deleted" for item in actual.outcomes), actual)
-        self.assertEqual(sum(item.estimated_freed_bytes for item in actual.outcomes), allocated)
+        if os.name != "nt":
+            self.assertEqual(sum(item.estimated_freed_bytes for item in actual.outcomes), allocated)
         self.assertFalse(target.parent.exists())
         self.assertTrue(preserved.exists())
         self.assertTrue(second.exists())
 
+    @unittest.skipIf(os.name == "nt", "Windows requires an explicit sparse-file attribute")
     def test_space_estimates_use_allocated_blocks_and_count_only_the_last_hardlink(self):
         target = self.file("Copies/sparse", b"")
         size = 1024 * 1024
