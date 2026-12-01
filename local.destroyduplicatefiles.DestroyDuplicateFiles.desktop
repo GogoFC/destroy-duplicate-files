@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Destroy Duplicate Files
+Comment=Review duplicate files and folders
+Exec=python3 -c "import runpy; from pathlib import Path; runpy.run_path(str(Path.home() / 'projects/destroyduplicatefiles/launch_desktop.py'), run_name='__main__')"
+Icon=system-search
+Terminal=false
+Categories=Utility;

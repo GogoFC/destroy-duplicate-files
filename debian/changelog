@@ -1,0 +1,11 @@
+destroy-duplicate-files (0.1.1-1) resolute; urgency=medium
+
+  * Rename the app, commands, and package to Destroy Duplicate Files.
+
+ -- Destroy Duplicate Files <destroy-duplicate-files@example.invalid>  Tue, 01 Dec 2026 17:34:29 +0000
+
+duplicate-finder (0.1.0-1) resolute; urgency=medium
+
+  * Package the desktop app and command-line scanner for Ubuntu 26.04 LTS.
+
+ -- Duplicate File Manager <duplicate-finder@example.invalid>  Tue, 01 Dec 2026 17:09:43 +0000

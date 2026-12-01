@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Destroy Duplicate Files
+Comment=Review duplicate files and folders
+Exec=destroy-duplicate-files
+Icon=system-search-symbolic
+Terminal=false
+Categories=Utility;FileTools;

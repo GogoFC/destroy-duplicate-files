@@ -1,0 +1,31 @@
+Source: destroy-duplicate-files
+Section: utils
+Priority: optional
+Maintainer: Destroy Duplicate Files <destroy-duplicate-files@example.invalid>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-blake3 <!nocheck>,
+ python3-pyside6.qttest <!nocheck>,
+ python3-setuptools,
+Standards-Version: 4.7.3
+Rules-Requires-Root: no
+
+Package: destroy-duplicate-files
+Architecture: all
+Conflicts: duplicate-finder (= 0.1.0-1)
+Replaces: duplicate-finder (= 0.1.0-1)
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+ python3-blake3 (>= 1.0),
+ python3-pyside6.qtwidgets (>= 6.8),
+Recommends:
+ adwaita-icon-theme,
+ qt6-wayland,
+Description: find and review duplicate files and folders
+ Compare files within one folder or across two folders. The desktop app
+ displays matches side by side and verifies an independent copy before
+ removing selected duplicates. A read-only scanner also runs in a terminal.

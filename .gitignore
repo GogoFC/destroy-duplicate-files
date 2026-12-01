@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+/screenshots/
+.pybuild/
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/destroy-duplicate-files/
+debian/files
+debian/*.debhelper
+debian/*.substvars

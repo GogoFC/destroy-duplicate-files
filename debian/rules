@@ -1,0 +1,8 @@
+#!/usr/bin/make -f
+
+export PYBUILD_SYSTEM = pyproject
+export PYBUILD_TEST_CUSTOM = 1
+export PYBUILD_TEST_ARGS = {interpreter} -m unittest discover -s tests -v
+
+%:
+	dh $@ --buildsystem=pybuild

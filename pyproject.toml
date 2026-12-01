@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "destroy-duplicate-files"
+version = "0.1.1"
+description = "Review and remove duplicate files and folders on Linux"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["blake3>=1.0,<2"]
+
+[project.optional-dependencies]
+desktop = ["PySide6-Essentials>=6.8,<7"]
+
+[project.scripts]
+destroy-duplicate-files = "destroy_duplicate_files.desktop:main"
+destroy-duplicate-files-scan = "destroy_duplicate_files.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["destroy_duplicate_files*"]
