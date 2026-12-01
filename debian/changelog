@@ -1,3 +1,9 @@
+destroy-duplicate-files (0.1.3-1) resolute; urgency=medium
+
+  * Add teal light and navy dark appearances with a saved theme preference.
+
+ -- Destroy Duplicate Files <destroy-duplicate-files@example.invalid>  Tue, 01 Dec 2026 23:39:11 +0000
+
 destroy-duplicate-files (0.1.2-1) resolute; urgency=medium
 
   * Install the custom icon for the desktop launcher and running app.

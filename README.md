@@ -11,7 +11,7 @@ Destroy Duplicate Files finds duplicate files and whole-folder candidates. Scan 
 Download the `.deb` from [GitHub Releases](https://github.com/GogoFC/destroy-duplicate-files/releases/latest) or [build it below](#build-the-deb). From the folder containing the package, run:
 
 ```sh
-sudo apt install ./destroy-duplicate-files_0.1.2-1_all.deb
+sudo apt install ./destroy-duplicate-files_0.1.3-1_all.deb
 ```
 
 Use the downloaded filename. APT installs Python, BLAKE3 and PySide6 as needed from Ubuntu's package archive. Enable Ubuntu's Universe repository for BLAKE3 and PySide6. Open **Destroy Duplicate Files** from the app menu or run `destroy-duplicate-files` from a terminal. The read-only `destroy-duplicate-files-scan "$HOME"` command works on a machine without a display session.
@@ -59,6 +59,8 @@ The scanner skips zero-byte files and groups nonempty files by size. For candida
 The scanner skips symlinks and nonregular entries. Select roots using paths that contain no symlink components. It streams file contents and holds the file index in memory. Results reflect when files were read, and files can change after the scan.
 
 ## Desktop review
+
+Choose **Appearance → Light**, **Dark**, or **System**. The app remembers your choice. **System** follows your desktop's light or dark setting.
 
 Choose a folder and click **Scan** to find duplicates within it. To compare two folders, check **Compare two folders**, choose both roots, and click **Scan**. Each root has its own **Include subfolders** checkbox. Two-folder scans report matches present in both roots.
 
