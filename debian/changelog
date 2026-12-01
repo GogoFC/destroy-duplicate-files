@@ -1,3 +1,9 @@
+destroy-duplicate-files (0.1.2-1) resolute; urgency=medium
+
+  * Install the custom icon for the desktop launcher and running app.
+
+ -- Destroy Duplicate Files <destroy-duplicate-files@example.invalid>  Tue, 01 Dec 2026 18:28:46 +0000
+
 destroy-duplicate-files (0.1.1-1) resolute; urgency=medium
 
   * Rename the app, commands, and package to Destroy Duplicate Files.

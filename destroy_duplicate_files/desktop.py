@@ -9,8 +9,8 @@ from datetime import datetime, timedelta
 from itertools import zip_longest
 from pathlib import Path
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QThread, Signal
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QStandardPaths, Qt, QThread, Signal
+from PySide6.QtGui import QIcon, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -1708,6 +1708,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     app = QApplication(sys.argv[:1])
     app.setDesktopFileName("local.destroyduplicatefiles.DestroyDuplicateFiles")
+    icon = QIcon()
+    for size in (48, 512):
+        path = QStandardPaths.locate(
+            QStandardPaths.StandardLocation.GenericDataLocation,
+            f"icons/hicolor/{size}x{size}/apps/destroy-duplicate-files.png",
+        )
+        if path:
+            icon.addFile(path)
+    app.setWindowIcon(QIcon.fromTheme("destroy-duplicate-files", icon))
     window = DuplicateWindow(args.folder, args.right)
     window.show()
     return app.exec()
