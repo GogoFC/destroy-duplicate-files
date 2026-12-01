@@ -118,6 +118,8 @@ def plan_deletion(
         raise DeletionError("Enable full-checksum matching and rescan before deleting files.")
     tree_digest = None
     if folder is not None:
+        if folder == folder.parent:
+            raise DeletionError("Choose a subfolder. A filesystem root cannot be deleted.")
         candidate = next((entry for entry in result.directories if entry.path == folder), None)
         if candidate is None:
             raise DeletionError("Choose a folder from the Duplicate folders tab.")

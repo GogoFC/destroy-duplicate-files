@@ -36,6 +36,13 @@ class DeletionTests(unittest.TestCase):
         self.assertTrue(target.exists())
         self.assertTrue(preserved.exists())
 
+    def test_whole_folder_deletion_refuses_a_filesystem_root(self):
+        self.file("copies/report.txt")
+        self.file("originals/report.txt")
+        result = scan(self.root)
+        with self.assertRaisesRegex(DeletionError, "filesystem root"):
+            plan_deletion(result, set(), folder=Path(self.root.anchor))
+
     def test_verification_is_read_only_and_confirmed_deletion_rehashes_both_files(self):
         target = self.file("copies/duplicate")
         preserved = self.file("originals/original")
