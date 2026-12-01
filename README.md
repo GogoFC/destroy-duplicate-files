@@ -4,6 +4,8 @@ Vibe coded using Codex.
 
 Destroy Duplicate Files finds duplicate files and whole-folder candidates on Linux. Scan in the terminal or review and remove duplicates in the desktop app. The project requirements are in [destroy-duplicate-files-spec.md](destroy-duplicate-files-spec.md).
 
+![Scan results showing duplicate files side by side](docs/images/duplicate-results.png)
+
 ## Install on Ubuntu 26.04 LTS
 
 Download the `.deb` from the project's GitHub Releases or [build it below](#build-the-deb). From the folder containing the package, run:
