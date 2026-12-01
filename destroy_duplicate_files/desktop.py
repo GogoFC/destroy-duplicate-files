@@ -1712,6 +1712,9 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(sys.argv[:1])
     app.setDesktopFileName("local.destroyduplicatefiles.DestroyDuplicateFiles")
     icon = QIcon()
+    bundled_icon = Path(__file__).with_name("destroy-duplicate-files.png")
+    if bundled_icon.is_file():
+        icon.addFile(str(bundled_icon))
     for size in (48, 512):
         path = QStandardPaths.locate(
             QStandardPaths.StandardLocation.GenericDataLocation,

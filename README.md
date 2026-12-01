@@ -20,7 +20,10 @@ To upgrade, close the app and run the same install command with the newer file. 
 
 ## Windows preview
 
-Download and extract `destroy-duplicate-files-windows-x64.zip` from the [Windows preview release](https://github.com/GogoFC/destroy-duplicate-files/releases/tag/windows-preview-1). Open `DestroyDuplicateFiles.exe` in the extracted folder. Keep its `_internal` folder beside it.
+Download either executable from the [Windows x64 preview](https://github.com/GogoFC/destroy-duplicate-files/releases/tag/windows-preview-2).
+
+- **DestroyDuplicateFiles-Standalone-x64.exe** opens the app directly.
+- **DestroyDuplicateFilesSetup-x64.exe** installs the app for your Windows account and adds **Destroy Duplicate Files** to the Start menu and Installed Apps.
 
 The preview scans local NTFS drives and supports verified permanent deletion. It skips reparse points, such as junctions, and keeps files with alternate NTFS data streams. Network shares and case-sensitive Windows folders are outside the preview's scope. The deletion journal is in `%LOCALAPPDATA%\Destroy Duplicate Files\deletions.jsonl`.
 
