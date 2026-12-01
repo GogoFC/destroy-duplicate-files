@@ -2,7 +2,7 @@
 
 Vibe coded using Codex.
 
-Destroy Duplicate Files finds duplicate files and whole-folder candidates on Linux. Scan in the terminal or review and remove duplicates in the desktop app. The project requirements are in [destroy-duplicate-files-spec.md](destroy-duplicate-files-spec.md).
+Destroy Duplicate Files finds duplicate files and whole-folder candidates. Scan in the terminal or review and remove duplicates in the desktop app. The project requirements are in [destroy-duplicate-files-spec.md](destroy-duplicate-files-spec.md).
 
 ![Scan results showing duplicate files side by side](docs/images/duplicate-results.png)
 
@@ -17,6 +17,12 @@ sudo apt install ./destroy-duplicate-files_0.1.1-1_all.deb
 Use the downloaded filename. APT installs Python, BLAKE3 and PySide6 as needed from Ubuntu's package archive. Enable Ubuntu's Universe repository for BLAKE3 and PySide6. Open **Destroy Duplicate Files** from the app menu or run `destroy-duplicate-files` from a terminal. The read-only `destroy-duplicate-files-scan "$HOME"` command works on a machine without a display session.
 
 To upgrade, close the app and run the same install command with the newer file. APT replaces the earlier `duplicate-finder` package if it is installed. To uninstall, run `sudo apt remove destroy-duplicate-files`. Use `dpkg-deb -c FILE.deb` to see what the package contains or `dpkg -L destroy-duplicate-files` to list installed files.
+
+## Windows preview
+
+Download and extract `destroy-duplicate-files-windows-x64.zip` from the Windows preview release. Open `DestroyDuplicateFiles.exe` in the extracted folder. Keep its `_internal` folder beside it.
+
+The preview scans local NTFS drives and supports verified permanent deletion. It skips reparse points, such as junctions, and keeps files with alternate NTFS data streams. Network shares and case-sensitive Windows folders are outside the preview's scope. The deletion journal is in `%LOCALAPPDATA%\Destroy Duplicate Files\deletions.jsonl`.
 
 ## Run from the checkout
 
@@ -55,7 +61,7 @@ Choose a folder and click **Scan** to find duplicates within it. To compare two 
 
 You can compare a parent folder with a subfolder if you exclude that subfolder from the parent scan. Each side has its own exclusions. In the terminal, use `--exclude-left` or `--exclude-right` for a side-specific exclusion.
 
-For a read-only check of two complete trees, open **Duplicate folders → Check identical folders**. It compares relative paths, empty folders, symlink targets and full SHA-256 file checksums, including hidden entries and zero-byte files. The summary shows file counts for both folders, shared relative file paths and how many of those have matching contents.
+For a read-only check of two complete trees, open **Duplicate folders → Check identical folders**. It compares relative paths, empty folders and full SHA-256 file checksums, including hidden entries and zero-byte files. On Linux it also checks symlink targets. The summary shows file counts for both folders, shared relative file paths and how many of those have matching contents.
 
 Click **Rescan** or press **F5** to scan the current folders again. **Clear scan** clears results, folder paths and subfolder exclusions so you can choose a new folder.
 

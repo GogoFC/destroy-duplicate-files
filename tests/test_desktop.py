@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from time import monotonic
+from time import monotonic, sleep
 from unittest.mock import patch
 
 try:
@@ -26,7 +26,7 @@ class DesktopTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.window = DuplicateWindow(self.root)
         self.addCleanup(self.window.close)
         self.window.show()
@@ -44,8 +44,12 @@ class DesktopTests(unittest.TestCase):
     def wait_for_worker(self):
         deadline = monotonic() + 5
         while self.window.worker is not None and monotonic() < deadline:
-            QTest.qWait(10)
+            self._process_events()
         self.assertIsNone(self.window.worker, "Desktop scan did not finish")
+
+    def _process_events(self):
+        self.app.processEvents()
+        sleep(0.01)
 
     def displayed_paths(self, row):
         model = self.window.files.model()
@@ -277,15 +281,15 @@ class DesktopTests(unittest.TestCase):
             QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=right)
             self.assertTrue(w.open_file.isEnabled())
             w.open_file.click()
-            self.assertEqual(opened.call_args.args[0].toLocalFile(), str(self.root / "Second/screenshot #2.png"))
+            self.assertEqual(Path(opened.call_args.args[0].toLocalFile()), self.root / "Second/screenshot #2.png")
             QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=left)
             QTest.mouseDClick(table.viewport(), Qt.MouseButton.LeftButton, pos=left)
             self.assertEqual(opened.call_count, 2)
-            self.assertEqual(opened.call_args.args[0].toLocalFile(), str(self.root / "First/screenshot 1.png"))
+            self.assertEqual(Path(opened.call_args.args[0].toLocalFile()), self.root / "First/screenshot 1.png")
             w._file_context_menu(right)
             w.file_menu.actions()[1].trigger()
             w.file_menu.close()
-            self.assertEqual(opened.call_args.args[0].toLocalFile(), str(self.root / "Second"))
+            self.assertEqual(Path(opened.call_args.args[0].toLocalFile()), self.root / "Second")
         self.assertFalse(model.checked)
         self.assertFalse(w.delete_selected.isEnabled())
 
@@ -568,7 +572,7 @@ class DesktopTests(unittest.TestCase):
         QTest.keyClick(w, Qt.Key.Key_F5)
         deadline = monotonic() + 2
         while w.result is previous and monotonic() < deadline:
-            QTest.qWait(10)
+            self._process_events()
         self.assertIsNot(w.result, previous)
         self.wait_for_worker()
         self.assertEqual(len(w.result.groups[0].files), 3)
@@ -687,7 +691,7 @@ class DesktopTests(unittest.TestCase):
         dialog.start.click()
         deadline = monotonic() + 5
         while dialog.worker is not None and monotonic() < deadline:
-            QTest.qWait(10)
+            self._process_events()
         self.assertIsNone(dialog.worker)
         self.assertEqual(dialog.status.text(), "Folders differ.")
         self.assertIn("First folder 1 · Second folder 2 · Total 3", dialog.counts.text())
@@ -710,7 +714,7 @@ class DesktopTests(unittest.TestCase):
         model = browser.models[1]
         root = browser.views[1].rootIndex()
         while not model.rowCount(root) and monotonic() < deadline:
-            QTest.qWait(10)
+            self._process_events()
         browser._activated(model.index(0, 0, root))
         self.assertEqual([label.text() for label in browser.labels],
                          [str(self.root / folder / "nested") for folder in ("Backup", "Primary")])
@@ -729,7 +733,7 @@ class DesktopTests(unittest.TestCase):
         self.assertGreater(picker.folders.height(), picker.dialog.height() // 2)
         deadline = monotonic() + 2
         while picker.folders.count() < 3 and monotonic() < deadline:
-            QTest.qWait(10)
+            self._process_events()
         items = {picker.folders.item(i).text(): picker.folders.item(i) for i in range(picker.folders.count())}
         self.assertEqual(set(items), {"Documents", "Backup", ".local"})
         self.assertEqual(items[".local"].checkState(), Qt.CheckState.Unchecked)
@@ -779,7 +783,7 @@ class DesktopTests(unittest.TestCase):
             items = picker.folders.findItems(name, Qt.MatchFlag.MatchExactly)
             if items:
                 return items
-            QTest.qWait(10)
+            self._process_events()
         self.fail(f"Folder checklist did not show {name}")
 
     def test_subfolder_bulk_buttons_keep_hidden_folders_and_other_side_exclusions(self):

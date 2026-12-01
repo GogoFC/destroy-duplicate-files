@@ -294,17 +294,11 @@ def check_delete(parent: int, target: int) -> None:
         raise PermissionError("This entry has an alternate NTFS data stream. It was kept.")
 
 
-def remove_entry(parent: int, name: str, target: int, *, directory: bool = False) -> _Stat | None:
+def remove_entry(parent: int, name: str, target: int, *, directory: bool = False) -> None:
     check_delete(parent, target)
     flags = W.DWORD(3)  # FILE_DISPOSITION_DELETE | FILE_DISPOSITION_POSIX_SEMANTICS
     if not _set_info(target, _FILE_DISPOSITION_INFO_EX, C.byref(flags), C.sizeof(flags)):
         raise C.WinError()
-    if not directory:
-        try:
-            return stat_handle(target)
-        except OSError:
-            pass
-    return None
 
 
 @contextmanager

@@ -218,6 +218,24 @@ def _check_paths(entry: DeletionEntry) -> None:
         _open_file(stack, entry.file, entry.size)
 
 
+def _remaining_link(aliases: Iterable[DuplicateFile], entry: DeletionEntry):
+    """Read the new NTFS metadata after closing the removed link's handle."""
+    for alias in aliases:
+        try:
+            with open_root(alias.path.parent) as parent:
+                _check_parent(parent, alias)
+                with open_entry(parent, alias.path.name) as handle:
+                    info = stat_handle(handle)
+                    if (stat.S_ISREG(info.st_mode) and identity(info) == entry.file.file_id
+                            and mount_id(handle) == alias.parent_mount and info.st_size == entry.size
+                            and info.st_mtime_ns == entry.file.modified_ns
+                            and info.st_nlink == entry.file.link_count - 1):
+                        return info
+        except (OSError, DeletionError):
+            continue
+    return None
+
+
 def _folder_inventory(
     folder: Path, expected: dict[Path, DeletionEntry], expected_digest: str,
     check_cancelled: Callable[[], None], *, removing: bool,
@@ -304,7 +322,11 @@ def _record(journal: TextIO, operation: str, outcome: Outcome) -> None:
 
 
 def _failed_unlink(exc: OSError) -> str:
-    return "uncertain" if exc.errno in (errno.EIO, errno.ESTALE, errno.ETIMEDOUT) else "failed"
+    if exc.errno in (errno.EIO, getattr(errno, "ESTALE", errno.EIO), errno.ETIMEDOUT):
+        return "uncertain"
+    if getattr(exc, "winerror", None) in (21, 64, 121, 1117, 1167):
+        return "uncertain"  # Device offline, I/O failure, or timeout.
+    return "failed"
 
 
 def run_deletion(
@@ -322,6 +344,12 @@ def run_deletion(
     outcomes = []
     removed = set()
     link_updates: dict[tuple[int, int], tuple[int, int]] = {}
+    windows_aliases: dict[tuple[int, int], dict[Path, DuplicateFile]] = defaultdict(dict)
+    if os.name == "nt" and not dry_run:
+        for entry in entries:
+            for file in (entry.file, entry.keeper):
+                if file.link_count > 1:
+                    windows_aliases[file.file_id][file.path] = file
     folders = ()
     preserved_folders = ()
     stop = ""
@@ -401,6 +429,15 @@ def run_deletion(
                                     estimated_freed = info.st_blocks * 512
                                 if info is not None and info.st_nlink == entry.file.link_count - 1:
                                     link_updates[entry.file.file_id] = info.st_ctime_ns, info.st_nlink
+                    if os.name == "nt" and status == "deleted":
+                        if entry.file.link_count == 1:
+                            estimated_freed = entry.file.allocated_bytes or 0
+                        else:
+                            aliases = windows_aliases[entry.file.file_id]
+                            aliases.pop(path, None)
+                            info = _remaining_link(aliases.values(), entry)
+                            if info is not None:
+                                link_updates[entry.file.file_id] = info.st_ctime_ns, info.st_nlink
                 except ScanCancelled:
                     status, detail = "cancelled", "Cancelled before removing this file."
                 except FilesystemChanged as exc:

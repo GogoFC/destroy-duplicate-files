@@ -74,12 +74,12 @@ class FolderPairBrowser(QWidget):
         self.relative = relative
         self.up.setEnabled(bool(relative.parts))
         for root, model, view, label in zip(self.roots, self.models, self.views, self.labels):
-            path = str(root / relative)
-            label.setText(path)
-            label.setToolTip(path)
-            index = model.setRootPath(path)
+            path = root / relative
+            label.setText(str(path))
+            label.setToolTip(str(path))
+            index = model.setRootPath(str(path))
             # A missing side must not fall back to the model's previous directory.
-            available = index.isValid() and model.rootPath() == path
+            available = index.isValid() and Path(model.rootPath()) == path
             view.setVisible(available)
             if available:
                 view.setRootIndex(index)
@@ -93,7 +93,7 @@ class FolderPairBrowser(QWidget):
         if index.isValid():
             model = index.model()
             info = model.fileInfo(index)
-            if info.isSymLink():
+            if info.isSymLink() or info.isJunction():
                 return
             if info.isDir():
                 self._open_level(self.relative / info.fileName())
