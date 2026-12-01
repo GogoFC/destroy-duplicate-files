@@ -785,7 +785,7 @@ class DuplicateWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Destroy Duplicate Files")
         if appearance is not None:
-            appearance.add_menu(self.menuBar())
+            self.appearance_menu = appearance.add_menu(self.menuBar())
         self.resize(1080, 700)
         self.worker: ScanThread | DeletionThread | None = None
         self.last_scan: ScanResult | None = None

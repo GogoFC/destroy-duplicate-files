@@ -2,6 +2,7 @@
 
 from PySide6.QtCore import QObject, QSettings, Qt
 from PySide6.QtGui import QActionGroup, QColor, QPalette
+from PySide6.QtWidgets import QMenu
 
 
 class Appearance(QObject):
@@ -17,8 +18,9 @@ class Appearance(QObject):
         hints.colorSchemeChanged.connect(self._apply)
         self._apply(hints.colorScheme())
 
-    def add_menu(self, menu_bar) -> None:
-        menu = menu_bar.addMenu("&Appearance")
+    def add_menu(self, menu_bar) -> QMenu:
+        menu = QMenu("&Appearance", menu_bar)
+        menu_bar.addMenu(menu)
         group = QActionGroup(menu)
         group.setExclusive(True)
         for label, mode in (("System", "system"), ("Light", "light"), ("Dark", "dark")):
@@ -28,6 +30,7 @@ class Appearance(QObject):
             action.setChecked(mode == self.mode)
             group.addAction(action)
         group.triggered.connect(self._select)
+        return menu
 
     def _select(self, action) -> None:
         self.mode = action.data()
