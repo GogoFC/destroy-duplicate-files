@@ -5,7 +5,6 @@ import sys
 from importlib.metadata import distribution
 from pathlib import Path
 from shutil import copy2, make_archive
-from urllib.request import urlretrieve
 
 from PySide6.QtCore import qVersion
 
@@ -13,8 +12,10 @@ notices = Path("build/windows-notices")
 licenses = notices / "licenses"
 licenses.mkdir(parents=True, exist_ok=True)
 copy2("LICENSE", notices / "LICENSE.txt")
-for license_name in ("lgpl-3.0", "gpl-3.0"):
-    urlretrieve(f"https://www.gnu.org/licenses/{license_name}.txt", licenses / f"{license_name}.txt")
+# Verbatim texts from https://www.gnu.org/licenses/.
+bundled_licenses = Path(__file__).with_name("licenses")
+for filename in ("lgpl-3.0.txt", "gpl-3.0.txt"):
+    copy2(bundled_licenses / filename, licenses / filename)
 copy2(Path(sys.base_prefix) / "LICENSE.txt", licenses / "Python.txt")
 
 blake3 = distribution("blake3")
