@@ -20,12 +20,14 @@ sudo apt install ./destroy-duplicate-files_0.1.6-1_all.deb
 
 ## Features
 
-- See duplicate files side by side in left and right panes.
-- Optional [Web UI on Ubuntu](#optional-browser-interface-on-ubuntu) for scanning and reviewing results.
+- Duplicate files appear side by side in left and right panes. In a two-folder comparison, each folder gets its own pane.
+- The Ubuntu app includes a [Web UI](#web-ui-on-ubuntu) for scanning and reviewing duplicates in a browser.
 
 ![Scan results showing duplicate files side by side](docs/images/duplicate-results.png)
 
-## Optional browser interface on Ubuntu
+## Web UI on Ubuntu
+
+Version 0.1.6 requires two extra Ubuntu packages for the Web UI.
 
 ```sh
 sudo apt install python3-flask python3-waitress
@@ -55,14 +57,21 @@ Use `'.[desktop,web]'` for both interfaces or `'.[web]'` for browser-only use wi
 
 ## Terminal scanner
 
+The terminal scanner runs without a desktop session. It lists duplicate groups with file paths and checksums, leaving all files in place. By default it scans subfolders, skips hidden and empty files, and matches file contents using BLAKE3.
+
 ```sh
+# Scan a single folder
 destroy-duplicate-files-scan /path/to/folder
-destroy-duplicate-files-scan --help
+
+# Find duplicates shared by two folders
+destroy-duplicate-files-scan /path/to/first /path/to/second
 ```
+
+Run `destroy-duplicate-files-scan --help` for options such as folder exclusions, SHA-256, and JSON output.
 
 ## Build and test
 
-Build both platforms from `main`. See the [Windows build instructions](packaging/windows/README.md).
+Both platforms build from `main`. [Windows build instructions](packaging/windows/README.md)
 
 ```sh
 sudo apt install build-essential debhelper dh-python pybuild-plugin-pyproject \
