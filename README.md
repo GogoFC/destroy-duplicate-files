@@ -89,7 +89,9 @@ A folder pair must have the same relative filenames, the same subfolders includi
 
 ## Build the deb
 
-Build from the checkout on Ubuntu 26.04 LTS with Universe enabled:
+Both platforms build from `main`. See the [Windows build instructions](packaging/windows/README.md) for the installer and standalone executable.
+
+Build the `.deb` on Ubuntu 26.04 LTS with Universe enabled.
 
 ```sh
 sudo apt install build-essential debhelper dh-python pybuild-plugin-pyproject \

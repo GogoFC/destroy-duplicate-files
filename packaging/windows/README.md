@@ -1,5 +1,7 @@
 # Build the Windows executables
 
+GitHub Actions builds and tests both executables from `main`.
+
 Run these commands from the project root on Windows x64 with Python 3.12 and Inno Setup installed. Pass the path to your copy of the Inno Setup compiler.
 
 ```powershell

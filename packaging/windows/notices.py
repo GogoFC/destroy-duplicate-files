@@ -26,7 +26,7 @@ for path in blake3.files:
 qt_version = qVersion()
 qt_series = qt_version.rsplit(".", 1)[0]
 pyside_version = distribution("PySide6-Essentials").version
-source_revision = os.environ.get("GITHUB_SHA", "windows-port")
+source_revision = os.environ.get("GITHUB_SHA", "main")
 (notices / "THIRD-PARTY-NOTICES.txt").write_text(
     f"""Destroy Duplicate Files uses Qt {qt_version}, PySide6 and Shiboken {pyside_version}
 under the GNU Lesser General Public License, version 3. See the licenses folder.

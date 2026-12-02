@@ -2,7 +2,7 @@ name: Windows desktop
 
 on:
   push:
-    branches: [main, windows-port]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
