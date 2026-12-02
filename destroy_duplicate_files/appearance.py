@@ -49,14 +49,14 @@ class Appearance(QObject):
             palette.setColor(role, QColor(color))
         for role in (QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText, QPalette.ColorRole.WindowText,
                      QPalette.ColorRole.PlaceholderText):
-            palette.setColor(QPalette.ColorGroup.Disabled, role, QColor("#768390" if dark else "#6e7781"))
+            palette.setColor(QPalette.ColorGroup.Disabled, role, QColor("#9a9996" if dark else "#6e7781"))
         self.app.setPalette(palette)
         # Qt caches palettes on widgets governed by an application stylesheet.
         self.app.setStyleSheet(_ACTION_STYLES + (_DARK_STYLES if dark else ""))
 
 
 _ROLE = QPalette.ColorRole
-# Colors from GitHub Primer Primitives 7.10.0, Light and Dark Dimmed.
+# GitHub Primer Primitives 7.10.0 Light.
 _LIGHT = {
     _ROLE.Window: "#f6f8fa",
     _ROLE.Base: "#ffffff",
@@ -79,27 +79,28 @@ _LIGHT = {
     _ROLE.Dark: "#8c959f",
     _ROLE.Shadow: "#57606a",
 }
+# GNOME Libadwaita dark surfaces and Adwaita accent colors.
 _DARK = {
-    _ROLE.Window: "#2d333b",
-    _ROLE.Base: "#22272e",
-    _ROLE.AlternateBase: "#2d333b",
-    _ROLE.Button: "#373e47",
-    _ROLE.WindowText: "#adbac7",
-    _ROLE.Text: "#adbac7",
-    _ROLE.ButtonText: "#adbac7",
-    _ROLE.PlaceholderText: "#909dab",
-    _ROLE.ToolTipBase: "#373e47",
-    _ROLE.ToolTipText: "#cdd9e5",
-    _ROLE.Highlight: "#316dca",
+    _ROLE.Window: "#2e2e32",
+    _ROLE.Base: "#222226",
+    _ROLE.AlternateBase: "#28282c",
+    _ROLE.Button: "#36363a",
+    _ROLE.WindowText: "#ffffff",
+    _ROLE.Text: "#ffffff",
+    _ROLE.ButtonText: "#ffffff",
+    _ROLE.PlaceholderText: "#c0bfbc",
+    _ROLE.ToolTipBase: "#36363a",
+    _ROLE.ToolTipText: "#ffffff",
+    _ROLE.Highlight: "#1c71d8",
     _ROLE.HighlightedText: "#ffffff",
-    _ROLE.Accent: "#539bf5",
-    _ROLE.Link: "#539bf5",
-    _ROLE.LinkVisited: "#dcbdfb",
-    _ROLE.Light: "#545d68",
-    _ROLE.Midlight: "#444c56",
-    _ROLE.Mid: "#444c56",
-    _ROLE.Dark: "#1c2128",
-    _ROLE.Shadow: "#1c2128",
+    _ROLE.Accent: "#3584e4",
+    _ROLE.Link: "#81d0ff",
+    _ROLE.LinkVisited: "#dc8add",
+    _ROLE.Light: "#5e5c64",
+    _ROLE.Midlight: "#39393d",
+    _ROLE.Mid: "#36363a",
+    _ROLE.Dark: "#1d1d20",
+    _ROLE.Shadow: "#1d1d20",
 }
 
 _ACTION_STYLES = """
@@ -126,20 +127,20 @@ QPushButton[actionTone="delete"]:focus:enabled { border: 1px solid #ffaba8; }
 """
 
 _DARK_STYLES = """
-QPushButton[actionTone="primary"]:enabled { background-color: #316dca; border-color: #316dca; }
-QPushButton[actionTone="primary"]:hover:enabled { background-color: #255ab2; }
-QPushButton[actionTone="primary"]:pressed:enabled { background-color: #1b4b91; }
-QPushButton[actionTone="primary"]:focus:enabled { border-color: #96d0ff; }
-QPushButton[actionTone="delete"]:enabled { background-color: #ad2e2c; border-color: #ad2e2c; }
-QPushButton[actionTone="delete"]:hover:enabled { background-color: #c93c37; }
-QPushButton[actionTone="delete"]:pressed:enabled { background-color: #922323; }
-QPushButton[actionTone="delete"]:focus:enabled { border-color: #ffb8b0; }
+QPushButton[actionTone="primary"]:enabled { background-color: #1c71d8; border-color: #1c71d8; }
+QPushButton[actionTone="primary"]:hover:enabled { background-color: #0461be; }
+QPushButton[actionTone="primary"]:pressed:enabled { background-color: #1a5fb4; }
+QPushButton[actionTone="primary"]:focus:enabled { border-color: #99c1f1; }
+QPushButton[actionTone="delete"]:enabled { background-color: #c01c28; border-color: #c01c28; }
+QPushButton[actionTone="delete"]:hover:enabled { background-color: #e01b24; }
+QPushButton[actionTone="delete"]:pressed:enabled { background-color: #a51d2d; }
+QPushButton[actionTone="delete"]:focus:enabled { border-color: #ff888c; }
 QCheckBox::indicator:unchecked, QAbstractItemView::indicator:unchecked {
-    background-color: #22272e;
-    border: 1px solid #768390;
+    background-color: #222226;
+    border: 1px solid #9a9996;
     border-radius: 2px;
 }
 QCheckBox::indicator:unchecked:disabled, QAbstractItemView::indicator:unchecked:disabled {
-    border-color: #545d68;
+    border-color: #77767b;
 }
 """
