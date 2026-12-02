@@ -49,88 +49,97 @@ class Appearance(QObject):
             palette.setColor(role, QColor(color))
         for role in (QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText, QPalette.ColorRole.WindowText,
                      QPalette.ColorRole.PlaceholderText):
-            palette.setColor(QPalette.ColorGroup.Disabled, role, QColor("#8997a5" if dark else "#596c71"))
+            palette.setColor(QPalette.ColorGroup.Disabled, role, QColor("#768390" if dark else "#6e7781"))
         self.app.setPalette(palette)
         # Qt caches palettes on widgets governed by an application stylesheet.
-        self.app.setStyleSheet(_ACTION_STYLES + (_DARK_CONTROLS if dark else ""))
+        self.app.setStyleSheet(_ACTION_STYLES + (_DARK_STYLES if dark else ""))
 
 
 _ROLE = QPalette.ColorRole
+# Colors from GitHub Primer Primitives 7.10.0, Light and Dark Dimmed.
 _LIGHT = {
-    _ROLE.Window: "#eaf5f3",
-    _ROLE.Base: "#fbfefd",
-    _ROLE.AlternateBase: "#e5f3ef",
-    _ROLE.Button: "#f6fbfa",
-    _ROLE.WindowText: "#173039",
-    _ROLE.Text: "#173039",
-    _ROLE.ButtonText: "#173039",
-    _ROLE.PlaceholderText: "#50676d",
-    _ROLE.ToolTipBase: "#e4f4ef",
-    _ROLE.ToolTipText: "#173039",
-    _ROLE.Highlight: "#0f6b67",
+    _ROLE.Window: "#f6f8fa",
+    _ROLE.Base: "#ffffff",
+    _ROLE.AlternateBase: "#f6f8fa",
+    _ROLE.Button: "#f6f8fa",
+    _ROLE.WindowText: "#24292f",
+    _ROLE.Text: "#24292f",
+    _ROLE.ButtonText: "#24292f",
+    _ROLE.PlaceholderText: "#57606a",
+    _ROLE.ToolTipBase: "#ddf4ff",
+    _ROLE.ToolTipText: "#24292f",
+    _ROLE.Highlight: "#0969da",
     _ROLE.HighlightedText: "#ffffff",
-    _ROLE.Accent: "#0f6b67",
-    _ROLE.Link: "#0f6b67",
-    _ROLE.LinkVisited: "#514681",
+    _ROLE.Accent: "#0969da",
+    _ROLE.Link: "#0969da",
+    _ROLE.LinkVisited: "#6639ba",
     _ROLE.Light: "#ffffff",
-    _ROLE.Midlight: "#d9ebe7",
-    _ROLE.Mid: "#9dbab4",
-    _ROLE.Dark: "#6b8c85",
-    _ROLE.Shadow: "#41645f",
+    _ROLE.Midlight: "#eaeef2",
+    _ROLE.Mid: "#d0d7de",
+    _ROLE.Dark: "#8c959f",
+    _ROLE.Shadow: "#57606a",
 }
 _DARK = {
-    _ROLE.Window: "#101a27",
-    _ROLE.Base: "#162333",
-    _ROLE.AlternateBase: "#1d3140",
-    _ROLE.Button: "#25394a",
-    _ROLE.WindowText: "#edf5fa",
-    _ROLE.Text: "#edf5fa",
-    _ROLE.ButtonText: "#edf5fa",
-    _ROLE.PlaceholderText: "#a7bdc8",
-    _ROLE.ToolTipBase: "#233b49",
-    _ROLE.ToolTipText: "#edf5fa",
-    _ROLE.Highlight: "#126e69",
+    _ROLE.Window: "#2d333b",
+    _ROLE.Base: "#22272e",
+    _ROLE.AlternateBase: "#2d333b",
+    _ROLE.Button: "#373e47",
+    _ROLE.WindowText: "#adbac7",
+    _ROLE.Text: "#adbac7",
+    _ROLE.ButtonText: "#adbac7",
+    _ROLE.PlaceholderText: "#909dab",
+    _ROLE.ToolTipBase: "#373e47",
+    _ROLE.ToolTipText: "#cdd9e5",
+    _ROLE.Highlight: "#316dca",
     _ROLE.HighlightedText: "#ffffff",
-    _ROLE.Accent: "#61dacf",
-    _ROLE.Link: "#8ae4d7",
-    _ROLE.LinkVisited: "#c5b9ef",
-    _ROLE.Light: "#3d586b",
-    _ROLE.Midlight: "#314a5b",
-    _ROLE.Mid: "#456272",
-    _ROLE.Dark: "#172635",
-    _ROLE.Shadow: "#080f19",
+    _ROLE.Accent: "#539bf5",
+    _ROLE.Link: "#539bf5",
+    _ROLE.LinkVisited: "#dcbdfb",
+    _ROLE.Light: "#545d68",
+    _ROLE.Midlight: "#444c56",
+    _ROLE.Mid: "#444c56",
+    _ROLE.Dark: "#1c2128",
+    _ROLE.Shadow: "#1c2128",
 }
 
 _ACTION_STYLES = """
 QPushButton[actionTone="primary"]:enabled {
     color: #ffffff;
-    background-color: #0f6b67;
-    border: 1px solid #0f6b67;
+    background-color: #0969da;
+    border: 1px solid #0969da;
     border-radius: 4px;
     padding: 3px 9px;
 }
-QPushButton[actionTone="primary"]:hover:enabled { background-color: #0c5b58; }
-QPushButton[actionTone="primary"]:pressed:enabled { background-color: #094b48; }
-QPushButton[actionTone="primary"]:focus:enabled { border: 1px solid #8ae4d7; }
+QPushButton[actionTone="primary"]:hover:enabled { background-color: #0550ae; }
+QPushButton[actionTone="primary"]:pressed:enabled { background-color: #033d8b; }
+QPushButton[actionTone="primary"]:focus:enabled { border: 1px solid #80ccff; }
 QPushButton[actionTone="delete"]:enabled {
     color: #ffffff;
-    background-color: #a12e43;
-    border: 1px solid #a12e43;
+    background-color: #cf222e;
+    border: 1px solid #cf222e;
     border-radius: 4px;
     padding: 3px 9px;
 }
-QPushButton[actionTone="delete"]:hover:enabled { background-color: #892437; }
-QPushButton[actionTone="delete"]:pressed:enabled { background-color: #721a2c; }
-QPushButton[actionTone="delete"]:focus:enabled { border: 1px solid #ffc2ce; }
+QPushButton[actionTone="delete"]:hover:enabled { background-color: #a40e26; }
+QPushButton[actionTone="delete"]:pressed:enabled { background-color: #82071e; }
+QPushButton[actionTone="delete"]:focus:enabled { border: 1px solid #ffaba8; }
 """
 
-_DARK_CONTROLS = """
+_DARK_STYLES = """
+QPushButton[actionTone="primary"]:enabled { background-color: #316dca; border-color: #316dca; }
+QPushButton[actionTone="primary"]:hover:enabled { background-color: #255ab2; }
+QPushButton[actionTone="primary"]:pressed:enabled { background-color: #1b4b91; }
+QPushButton[actionTone="primary"]:focus:enabled { border-color: #96d0ff; }
+QPushButton[actionTone="delete"]:enabled { background-color: #ad2e2c; border-color: #ad2e2c; }
+QPushButton[actionTone="delete"]:hover:enabled { background-color: #c93c37; }
+QPushButton[actionTone="delete"]:pressed:enabled { background-color: #922323; }
+QPushButton[actionTone="delete"]:focus:enabled { border-color: #ffb8b0; }
 QCheckBox::indicator:unchecked, QAbstractItemView::indicator:unchecked {
-    background-color: #162333;
-    border: 1px solid #7693a2;
+    background-color: #22272e;
+    border: 1px solid #768390;
     border-radius: 2px;
 }
 QCheckBox::indicator:unchecked:disabled, QAbstractItemView::indicator:unchecked:disabled {
-    border-color: #456272;
+    border-color: #545d68;
 }
 """
