@@ -786,6 +786,12 @@ class DuplicateWindow(QMainWindow):
         self.setWindowTitle("Destroy Duplicate Files")
         if appearance is not None:
             self.appearance_menu = appearance.add_menu(self.menuBar())
+        self.web_menu = None
+        if sys.platform.startswith("linux"):
+            from .web_desktop import WebMenu
+
+            self.web_menu = WebMenu(self)
+            self.menuBar().addMenu(self.web_menu)
         self.resize(1080, 700)
         self.worker: ScanThread | DeletionThread | None = None
         self.last_scan: ScanResult | None = None
@@ -1708,16 +1714,19 @@ class DuplicateWindow(QMainWindow):
             self._cancel_scan()
             event.ignore()
         else:
+            if self.web_menu is not None:
+                self.web_menu.stop()
             super().closeEvent(event)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Review duplicate files and folders side by side.")
+    parser = argparse.ArgumentParser(description="Review duplicate files and folders side by side.",
+                                     epilog="On Linux, use --web to start the browser interface.")
     parser.add_argument("folder", type=Path, nargs="?", help="first folder to prefill")
     parser.add_argument("right", type=Path, nargs="?", help="second folder to prefill for comparison")
     args = parser.parse_args(argv)
     if os.name != "nt" and not any(os.environ.get(name) for name in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM")):
-        print("A desktop session is required. Use destroy-duplicate-files-scan FOLDER.", file=sys.stderr)
+        print("A desktop session is required. Use --web or destroy-duplicate-files-scan FOLDER.", file=sys.stderr)
         return 2
     app = QApplication(sys.argv[:1])
     app.setDesktopFileName("local.destroyduplicatefiles.DestroyDuplicateFiles")

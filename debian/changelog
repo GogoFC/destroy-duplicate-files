@@ -1,3 +1,9 @@
+destroy-duplicate-files (0.1.6-1) resolute; urgency=medium
+
+  * Add an optional, on-demand browser interface for scanning duplicates.
+
+ -- Destroy Duplicate Files <destroy-duplicate-files@example.invalid>  Wed, 02 Dec 2026 00:51:17 +0000
+
 destroy-duplicate-files (0.1.5-1) resolute; urgency=medium
 
   * Use GNOME Adwaita colors for the dark appearance.

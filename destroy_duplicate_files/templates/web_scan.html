@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Destroy Duplicate Files</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --surface: light-dark(#ffffff, #222226);
+      --background: light-dark(#f6f8fa, #2e2e32);
+      --border: light-dark(#d0d7de, #5e5c64);
+      --text: light-dark(#24292f, #ffffff);
+      --muted: light-dark(#57606a, #c0bfbc);
+      --link: light-dark(#0969da, #81d0ff);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 76rem; margin: auto; padding: 1.75rem 1rem; }
+    h1 { margin: 0; font-size: 1.65rem; }
+    h2 { font-size: 1.15rem; }
+    p { margin: .55rem 0; }
+    a { color: var(--link); }
+    form, article, .panel, .sides > div {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: .5rem;
+      padding: .8rem 1rem;
+    }
+    form { margin: 1rem 0; }
+    label { display: block; font-size: .9rem; }
+    input[type=text] {
+      display: block;
+      width: 100%;
+      margin: .2rem 0 .65rem;
+      padding: .4rem .55rem;
+      border: 1px solid var(--border);
+      border-radius: .3rem;
+      font: inherit;
+    }
+    button {
+      color: #fff;
+      background: #0969da;
+      border: 1px solid #0969da;
+      border-radius: .35rem;
+      padding: .4rem .95rem;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .7; cursor: default; }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+    .fields, .sides, .copies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .controls, nav { display: flex; gap: .9rem; align-items: center; flex-wrap: wrap; }
+    article { margin: .5rem 0; }
+    .group { display: flex; gap: .75rem; align-items: baseline; flex-wrap: wrap; margin-bottom: .35rem; }
+    .group summary, .muted, small { color: var(--muted); }
+    .sides > div { background: var(--background); }
+    ul { list-style: none; padding: 0; margin: .25rem 0 0; }
+    li, code, .location { overflow-wrap: anywhere; }
+    li { padding: .25rem 0; }
+    li small { display: block; }
+    .copies li { background: var(--background); border-radius: .3rem; padding: .35rem .55rem; }
+    progress { width: min(100%, 28rem); }
+    nav { justify-content: center; margin: 1rem 0; }
+    @media (max-width: 38rem) { .fields { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Destroy Duplicate Files</h1>
+  <p class="muted">Scan and review duplicates on this machine.</p>
+  <form method="post" action="{{ url_for('start_scan') }}">
+    <input type="hidden" name="token" value="{{ form_token }}">
+    <div class="fields">
+      <label>First folder
+        <input type="text" name="left" value="{{ scan.left }}" placeholder="/path/to/folder" required
+               {{ 'disabled' if scan.running }} autocomplete="off">
+      </label>
+      <label>Second folder (optional)
+        <input type="text" name="right" value="{{ scan.right }}" placeholder="/path/to/compare"
+               {{ 'disabled' if scan.running }} autocomplete="off">
+      </label>
+    </div>
+    <div class="controls">
+      <button type="submit" {{ 'disabled' if scan.running }}>Scan</button>
+      <label><input type="checkbox" name="include_hidden" value="yes" {{ 'checked' if scan.include_hidden }}
+                    {{ 'disabled' if scan.running }}> Include hidden files and folders</label>
+    </div>
+  </form>
+
+  {% if scan.running %}
+  <section class="panel" aria-live="polite">
+    <strong id="stage">Starting scan</strong>
+    <p id="count"></p>
+    <progress id="progress" aria-label="Current scan stage"></progress>
+  </section>
+  <script nonce="{{ nonce }}">
+    const stage = document.querySelector("#stage");
+    const count = document.querySelector("#count");
+    const progress = document.querySelector("#progress");
+    async function refreshProgress() {
+      try {
+        const response = await fetch({{ url_for('status') | tojson }});
+        if (!response.ok) throw new Error("Status unavailable");
+        const info = await response.json();
+        if (!info.running) {
+          window.location.reload();
+          return;
+        }
+        stage.textContent = info.stage;
+        const completed = info.completed.toLocaleString();
+        const estimate = info.remaining === null ? "" : ` · About ${info.remaining.toLocaleString()} s left in this stage`;
+        count.textContent = info.total === null
+          ? `${completed} ${info.unit}`
+          : `${completed} / ${info.total.toLocaleString()} ${info.unit}${estimate}`;
+        if (info.total > 0) {
+          progress.max = info.total;
+          progress.value = info.completed;
+        } else {
+          progress.removeAttribute("value");
+        }
+      } catch {
+        stage.textContent = "Waiting for the Web UI";
+      }
+      window.setTimeout(refreshProgress, 1000);
+    }
+    refreshProgress();
+  </script>
+  {% elif scan.error %}
+  <p class="panel" role="alert">{{ scan.error | display }}</p>
+  {% elif scan.result %}
+  {% macro copy(file) -%}
+    <li><strong>{{ file.path.name | display }}</strong><small>{{ file.path.parent | display }}</small></li>
+  {%- endmacro %}
+  <h2>{{ group_count }} duplicate {{ 'group' if group_count == 1 else 'groups' }}</h2>
+  <p class="muted">{{ scan.result.file_counts | sum }} files scanned · {{ scan.result.algorithm | upper }}</p>
+  {% if scan.result.errors %}
+  <details class="panel">
+    <summary>{{ scan.result.errors | length }} scan errors</summary>
+    <ul>
+      {% for error in scan.result.errors[:20] %}
+      <li><strong>{{ error.path | display }}</strong><small>{{ error.stage }} · {{ error.message | display }}</small></li>
+      {% endfor %}
+    </ul>
+    {% if scan.result.errors | length > 20 %}<p>Showing the first 20 errors.</p>{% endif %}
+  </details>
+  {% endif %}
+  {% for group in groups %}
+  <article>
+    <div class="group">
+      <strong>{{ group.independent_copies }} independent copies</strong>
+      <small>{{ '{:,}'.format(group.size) }} bytes each</small>
+      <details><summary>Checksum</summary><code>{{ group.digest }}</code></details>
+    </div>
+    {% if scan.result.mode == 'cross-directory' %}
+      <div class="sides">
+      {% for side in ('left', 'right') %}
+        <div>
+          <strong class="location">{{ scan.result.roots[loop.index0].path | display }}</strong>
+          <ul>{% for file in group.files if file.side == side %}{{ copy(file) }}{% endfor %}</ul>
+        </div>
+      {% endfor %}
+      </div>
+    {% else %}
+      <ul class="copies">{% for file in group.files %}{{ copy(file) }}{% endfor %}</ul>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% if pages > 1 %}
+  <nav aria-label="Result pages">
+    {% if page > 1 %}<a href="{{ url_for('home', page=page-1) }}">Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('home', page=page+1) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</main>
+</body>
+</html>

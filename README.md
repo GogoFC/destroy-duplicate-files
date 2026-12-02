@@ -11,7 +11,7 @@ Destroy Duplicate Files finds duplicate files and whole-folder candidates. Scan 
 Download the `.deb` from [GitHub Releases](https://github.com/GogoFC/destroy-duplicate-files/releases/latest) or [build it below](#build-the-deb). From the folder containing the package, run:
 
 ```sh
-sudo apt install ./destroy-duplicate-files_0.1.5-1_all.deb
+sudo apt install ./destroy-duplicate-files_0.1.6-1_all.deb
 ```
 
 Use the downloaded filename. APT installs Python, BLAKE3 and PySide6 as needed from Ubuntu's package archive. Enable Ubuntu's Universe repository for BLAKE3 and PySide6. Open **Destroy Duplicate Files** from the app menu or run `destroy-duplicate-files` from a terminal. The read-only `destroy-duplicate-files-scan "$HOME"` command works on a machine without a display session.
@@ -39,6 +39,32 @@ python3 -m venv .venv
 ```
 
 Keep a separate `.venv` on each machine. Rerun the editable install after updating an older checkout to create the renamed commands. For later updates, rerun it when dependencies change.
+
+## Optional browser interface on Ubuntu
+
+From the checkout, install the browser dependencies and run the Web UI in the foreground.
+
+```sh
+.venv/bin/python -m pip install -e '.[web]'
+.venv/bin/destroy-duplicate-files --web
+```
+
+In the desktop app, choose **Web UI → Enable Web UI**. For a build from source with both interfaces, install `'.[desktop,web]'`. With the Ubuntu package, install the browser dependencies alongside it.
+
+```sh
+sudo apt install ./destroy-duplicate-files_0.1.6-1_all.deb python3-flask python3-waitress
+```
+
+Open `http://127.0.0.1:8765/` and enter the username and password shown by the app. The browser interface scans one or two folders on the machine that runs the app.
+
+For a remote checkout, start the foreground process in an SSH session with a terminal and a local port forward.
+
+```sh
+ssh -tt -L 127.0.0.1:8765:127.0.0.1:8765 user@server \
+  'cd /path/to/checkout && exec .venv/bin/destroy-duplicate-files --web'
+```
+
+Use the same browser address on your computer. Press Ctrl+C or close the SSH terminal to stop it. When started from the desktop menu, disable the toggle or close the app to stop it.
 
 ## Terminal scanner
 
