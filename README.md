@@ -25,6 +25,12 @@ sudo apt install ./destroy-duplicate-files_0.1.6-1_all.deb
 
 ![Scan results showing duplicate files side by side](docs/images/duplicate-results.png)
 
+## Desktop app
+
+Choose a folder and click **Scan**. Enable **Compare two folders** to compare locations. **Choose subfolders** narrows the scan.
+
+Use **Select all** above a pane to mark its copies, then **Delete selected** to review them before confirming. The **Duplicate folders** tab shows matching folder trees.
+
 ## Web UI on Ubuntu
 
 Version 0.1.6 requires two extra Ubuntu packages for the Web UI.
